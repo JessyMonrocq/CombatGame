@@ -31,6 +31,8 @@ private:
 	float CurrentHealth;
 	UPROPERTY(VisibleAnywhere, Category = "Character Stats")
 	float CurrentDamage;
+	UPROPERTY(VisibleAnywhere, Category = "Character Stats")
+	float CurrentSpeed;
 
 // --- Methods ---
 public:
@@ -40,9 +42,11 @@ public:
 	void ReceiveDamage(float DamageAmount);
 
 	UFUNCTION(BlueprintPure, Category = "Combat")
-	bool IsDead() const;
+	const bool IsDead();
 	UFUNCTION()
-	float GetCurrentDamage();
+	const float GetCurrentDamage();
+	UFUNCTION()
+	const float GetCurrentSpeed();
 
 protected:
 	virtual void BeginPlay() override;

@@ -18,6 +18,8 @@ void UCombatHUD::NativeConstruct()
 
     AttackButton->SetVisibility(ESlateVisibility::Hidden);
     CombatInfosTextBlock->SetVisibility(ESlateVisibility::Hidden);
+    PlayerHealthBar->SetVisibility(ESlateVisibility::Hidden);
+    EnemyHealthBar->SetVisibility(ESlateVisibility::Hidden);
 
     if (!IsDesignTime()) 
     {
@@ -32,9 +34,15 @@ void UCombatHUD::NativeConstruct()
 
         CombatManagerRef->OnCombatInfos.AddDynamic(this, &UCombatHUD::DisplayCombatInfos);
 
-        CombatManagerRef->PlayerCharacter->OnHealthChanged.AddDynamic(this, &UCombatHUD::UpdatePlayerHealth);
+        if (IsValid(CombatManagerRef->PlayerCharacter)) 
+        {
+            CombatManagerRef->PlayerCharacter->OnHealthChanged.AddDynamic(this, &UCombatHUD::UpdatePlayerHealth);
+        }
 
-        CombatManagerRef->EnemyCharacter->OnHealthChanged.AddDynamic(this, &UCombatHUD::UpdateEnemyHealth);
+        if (IsValid(CombatManagerRef->EnemyCharacter))
+        {
+            CombatManagerRef->EnemyCharacter->OnHealthChanged.AddDynamic(this, &UCombatHUD::UpdateEnemyHealth);
+        }
     }
 }
 
@@ -48,9 +56,15 @@ void UCombatHUD::NativeDestruct()
 
         CombatManagerRef->OnCombatInfos.RemoveDynamic(this, &UCombatHUD::DisplayCombatInfos);
 
-        CombatManagerRef->PlayerCharacter->OnHealthChanged.RemoveDynamic(this, &UCombatHUD::UpdatePlayerHealth);
+        if (IsValid(CombatManagerRef->PlayerCharacter))
+        {
+            CombatManagerRef->PlayerCharacter->OnHealthChanged.RemoveDynamic(this, &UCombatHUD::UpdatePlayerHealth);
+        }
 
-        CombatManagerRef->EnemyCharacter->OnHealthChanged.RemoveDynamic(this, &UCombatHUD::UpdateEnemyHealth);
+        if (IsValid(CombatManagerRef->EnemyCharacter))
+        {
+            CombatManagerRef->EnemyCharacter->OnHealthChanged.RemoveDynamic(this, &UCombatHUD::UpdateEnemyHealth);
+        }
     }
 
     Super::NativeDestruct();
@@ -84,10 +98,20 @@ void UCombatHUD::DisplayCombatInfos(const FText CombatInfosText)
 
 void UCombatHUD::UpdatePlayerHealth(float CurrentHealth, float MaxHealth)
 {
+    if (PlayerHealthBar->GetVisibility() == ESlateVisibility::Hidden)
+    {
+        PlayerHealthBar->SetVisibility(ESlateVisibility::Visible);
+    }
+
     PlayerHealthBar->SetPercent(CurrentHealth / MaxHealth);
 }
 
 void UCombatHUD::UpdateEnemyHealth(float CurrentHealth, float MaxHealth)
 {
+    if (EnemyHealthBar->GetVisibility() == ESlateVisibility::Hidden)
+    {
+        EnemyHealthBar->SetVisibility(ESlateVisibility::Visible);
+    }
+    
     EnemyHealthBar->SetPercent(CurrentHealth / MaxHealth);
 }

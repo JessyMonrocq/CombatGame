@@ -25,6 +25,7 @@ void ACombatCharacter::InitializeCharacter()
 
 	CurrentHealth = CharacterStats->MaxHealth;
 	CurrentDamage = CharacterStats->Damage;
+	CurrentSpeed = CharacterStats->Speed;
 
 	OnHealthChanged.Broadcast(CurrentHealth, CharacterStats->MaxHealth);
 }
@@ -45,14 +46,19 @@ void ACombatCharacter::ReceiveDamage(float DamageAmount)
 	}
 }
 
-bool ACombatCharacter::IsDead() const
+const bool ACombatCharacter::IsDead()
 {
 	return CurrentHealth <= 0.0f;
 }
 
-float ACombatCharacter::GetCurrentDamage()
+const float ACombatCharacter::GetCurrentDamage()
 {
 	return CurrentDamage;
+}
+
+const float ACombatCharacter::GetCurrentSpeed()
+{
+	return CurrentSpeed;
 }
 
 // --- Private Methods ---

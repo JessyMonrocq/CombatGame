@@ -19,4 +19,7 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "Statistics")
 	float Damage;
+
+	UPROPERTY(EditAnywhere, Category = "Statistics")
+	int Speed;
 };

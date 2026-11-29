@@ -52,8 +52,14 @@ void ACombatManager::InitializeCombat()
 	SetCombatState(ECombatState::InProgress);
 	CombatPhase = ECombatPhase::WaitingForAction;
 
-	CurrentTurn = ECombatTurn::PlayerTurn;
+	CurrentTurn = (PlayerCharacter->GetCurrentSpeed() >= EnemyCharacter->GetCurrentSpeed()) ? ECombatTurn::PlayerTurn : ECombatTurn::EnemyTurn;
 	OnPlayerTurn.Broadcast(CurrentTurn == ECombatTurn::PlayerTurn);
+
+	if (CurrentTurn == ECombatTurn::EnemyTurn)
+	{
+		// TODO : Handle Enemy's turn in different script
+		DELAY(StartingDelay, { AttackTarget(EnemyCharacter, PlayerCharacter); });
+	}
 }
 
 void ACombatManager::PlayerAttack()
