@@ -1,16 +1,8 @@
 #include "CombatManager.h"
 
-// Delay macro from @AGuappo
-#define DELAY(time, block)\
-{\
-FTimerHandle TimerHandle;\
-GetWorld()->GetTimerManager().SetTimer(TimerHandle, [&]()block, time, false);\
-}
-
 ACombatManager::ACombatManager()
 {
 	PrimaryActorTick.bCanEverTick = false;
-
 }
 
 void ACombatManager::BeginPlay()
@@ -18,25 +10,34 @@ void ACombatManager::BeginPlay()
 	Super::BeginPlay();
 
 	SetCombatState(ECombatState::NotStarted);
+	SetCombatPhase(ECombatPhase::WaitingForAction);
 
-	DELAY(StartingDelay, {
-		InitializeCombat();
-	});
+	GetWorldTimerManager().SetTimer(
+		CombatTimerHandle,
+		this,
+		&ACombatManager::InitializeCombat,
+		StartingDelay,
+		false
+	);
 }
 
 void ACombatManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	ClearCombatTimer();
 
 	Super::EndPlay(EndPlayReason);
 }
-
-// --- Public Methods ---
 
 void ACombatManager::InitializeCombat()
 {
 	if (!IsValid(PlayerCharacter) || !IsValid(EnemyCharacter))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Player OR Enemy character missing from Combat Manager!"));
+		return;
+	}
+	if (!PlayerCharacter->CharacterStats || !EnemyCharacter->CharacterStats)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Player OR Enemy character has no CharacterStats!"));
 		return;
 	}
 
@@ -50,107 +51,147 @@ void ACombatManager::InitializeCombat()
 	}
 
 	SetCombatState(ECombatState::InProgress);
-	CombatPhase = ECombatPhase::WaitingForAction;
 
-	CurrentTurn = (PlayerCharacter->GetCurrentSpeed() >= EnemyCharacter->GetCurrentSpeed()) ? ECombatTurn::PlayerTurn : ECombatTurn::EnemyTurn;
+	CurrentTurn = 
+		PlayerCharacter->GetCurrentSpeed() >= EnemyCharacter->GetCurrentSpeed() 
+		? ECombatTurn::PlayerTurn 
+		: ECombatTurn::EnemyTurn;
+
+	SetCombatPhase(ECombatPhase::WaitingForAction);
+
 	OnPlayerTurn.Broadcast(CurrentTurn == ECombatTurn::PlayerTurn);
 
 	if (CurrentTurn == ECombatTurn::EnemyTurn)
 	{
 		// TODO : Handle Enemy's turn in different script
-		DELAY(StartingDelay, { AttackTarget(EnemyCharacter, PlayerCharacter); });
+		GetWorldTimerManager().SetTimer(
+			CombatTimerHandle,
+			this,
+			&ACombatManager::ExecuteEnemyAttack,
+			ActionDelay,
+			false
+		);
 	}
 }
 
 void ACombatManager::PlayerAttack()
 {
-	AttackTarget(PlayerCharacter, EnemyCharacter);
-}
-
-void ACombatManager::AttackTarget(ACombatCharacter* Character, ACombatCharacter* Target) 
-{
-	if (CombatState != ECombatState::InProgress || CombatPhase != ECombatPhase::WaitingForAction)
+	if (CombatState != ECombatState::InProgress || CombatPhase != ECombatPhase::WaitingForAction || CurrentTurn != ECombatTurn::PlayerTurn) 
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Combat not in Progress or Awaiting action!"));
 		return;
 	}
 
-	if (!IsValid(Character) || !IsValid(Target))
+	ExecutePlayerAttack();
+}
+
+void ACombatManager::ExecutePlayerAttack()
+{
+	ExecuteAttack(PlayerCharacter, EnemyCharacter);
+}
+
+void ACombatManager::ExecuteEnemyAttack()
+{
+	if (CombatState != ECombatState::InProgress || CombatPhase != ECombatPhase::WaitingForAction || CurrentTurn != ECombatTurn::EnemyTurn)
+	{
+		return;
+	}
+
+	ExecuteAttack(EnemyCharacter, PlayerCharacter);
+}
+
+void ACombatManager::ExecuteAttack(ACombatCharacter* Attacker, ACombatCharacter* Target) 
+{
+	if (!IsValid(Attacker) || !IsValid(Target))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Character OR Target not valid references!"));
 		return;
 	}
 
-	FText AttackLogText = FText::Format(
+	SetCombatPhase(ECombatPhase::ExecutingAction);
+
+	const float Damage = Attacker->GetCurrentDamage();
+
+	const FText AttackLogText = FText::Format(
 		NSLOCTEXT("Combat", "AttackLog", "{0} attacks {1} for {2} damage!"),
-		FText::FromString(Character->GetActorNameOrLabel()),
+		FText::FromString(Attacker->GetActorNameOrLabel()),
 		FText::FromString(Target->GetActorNameOrLabel()),
-		FText::AsNumber(Character->GetCurrentDamage())
+		FText::AsNumber(Damage)
 	);
 	OnCombatInfos.Broadcast(AttackLogText);
 
-	Target->ReceiveDamage(Character->GetCurrentDamage());
+	Target->ReceiveDamage(Damage);
 
-	CheckCombatEnd();
-
-	if (CombatState == ECombatState::InProgress)
+	if (CheckCombatEnd())
 	{
-		EndTurn();
-
-		if (CurrentTurn == ECombatTurn::EnemyTurn)
-		{
-			// TODO : Handle Enemy's turn in different script
-			DELAY(StartingDelay, { AttackTarget(EnemyCharacter, PlayerCharacter); });
-		}
+		return;
 	}
+
+	GetWorldTimerManager().SetTimer(
+		CombatTimerHandle,
+		this,
+		&ACombatManager::EndTurn,
+		ActionDelay,
+		false
+	);
 }
 
 void ACombatManager::EndTurn()
 {
-	CurrentTurn = (CurrentTurn == ECombatTurn::PlayerTurn) ? ECombatTurn::EnemyTurn : ECombatTurn::PlayerTurn;
+	CurrentTurn = 
+		CurrentTurn == ECombatTurn::PlayerTurn 
+		? ECombatTurn::EnemyTurn 
+		: ECombatTurn::PlayerTurn;
+
+	SetCombatPhase(ECombatPhase::WaitingForAction);
 
 	OnPlayerTurn.Broadcast(CurrentTurn == ECombatTurn::PlayerTurn);
-}
 
-// --- Private Methods --- 
+	// TODO : Replace with an enemy AI manager that handles the attack once given turn
+	if (CurrentTurn == ECombatTurn::EnemyTurn)
+	{
+		GetWorldTimerManager().SetTimer(
+			CombatTimerHandle,
+			this,
+			&ACombatManager::ExecuteEnemyAttack,
+			ActionDelay,
+			false
+		);
+	}
+}
 
 void ACombatManager::SetCombatState(ECombatState NewState) 
 {
+	if (CombatState == NewState) 
+	{
+		return;
+	}
+
 	CombatState = NewState;
 
 	const FText& msg = UEnum::GetDisplayValueAsText(CombatState);
 	OnCombatStateChanged.Broadcast(msg);
 }
 
-void ACombatManager::HandleCombatPhases() 
+void ACombatManager::SetCombatPhase(ECombatPhase NewPhase) 
 {
-	if (CombatState != ECombatState::InProgress || CombatPhase == ECombatPhase::WaitingForAction) 
-	{
-		return;
-	}
-
-	// Display Attack message
-	// Delay
-	// Display Health bar change
-	// Delay
-	// Display next character turn
-	// Delay
-	// Transition Turn
+	CombatPhase = NewPhase;
 }
 
-void ACombatManager::CheckCombatEnd()
+bool ACombatManager::CheckCombatEnd()
 {
 	if (EnemyCharacter->IsDead())
 	{
 		EndCombat(ECombatState::Victory);
-		return;
+		return true;
 	}
 
 	if (PlayerCharacter->IsDead())
 	{
 		EndCombat(ECombatState::Defeat);
-		return;
+		return true;
 	}
+
+	return false;
 }
 
 void ACombatManager::EndCombat(ECombatState FinalState)
@@ -160,5 +201,15 @@ void ACombatManager::EndCombat(ECombatState FinalState)
 		return;
 	}
 
+	ClearCombatTimer();
 	SetCombatState(FinalState);
+	SetCombatPhase(ECombatPhase::WaitingForAction);
+}
+
+void ACombatManager::ClearCombatTimer()
+{
+	if (GetWorld())
+	{
+		GetWorldTimerManager().ClearTimer(CombatTimerHandle);
+	}
 }

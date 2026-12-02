@@ -74,6 +74,7 @@ void UCombatHUD::NativeDestruct()
 
 void UCombatHUD::DisplayAttackButton(bool Display) 
 {
+    AttackButton->SetIsEnabled(Display);
     AttackButton->SetVisibility(Display ? ESlateVisibility::Visible : ESlateVisibility::Hidden);
 }
 

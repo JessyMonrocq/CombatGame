@@ -18,9 +18,7 @@ UENUM(BlueprintType)
 enum class ECombatPhase : uint8
 {
 	WaitingForAction,
-	DisplayMessage,
 	ExecutingAction,
-	TurnTransition
 };
 
 // TODO : Replace enum by a List of Character's play order !
@@ -57,13 +55,11 @@ class COMBATGAME_API ACombatManager : public AActor
 // --- Properties ---
 public:
 
-	UPROPERTY()
+	UPROPERTY(BlueprintAssignable, Category = "Combat Events")
 	FOnCombatStateChanged OnCombatStateChanged;
-
-	UPROPERTY()
+	UPROPERTY(BlueprintAssignable, Category = "Combat Events")
 	FOnPlayerTurn OnPlayerTurn;
-
-	UPROPERTY()
+	UPROPERTY(BlueprintAssignable, Category = "Combat Events")
 	FOnCombatInfos OnCombatInfos;
 
 	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Combat")
@@ -71,38 +67,47 @@ public:
 	UPROPERTY(EditInstanceOnly, BlueprintReadOnly, Category = "Combat")
 	TObjectPtr<ACombatCharacter> EnemyCharacter;
 
-protected:
-
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
 	ECombatState CombatState = ECombatState::NotStarted;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
-	ECombatPhase CombatPhase = ECombatPhase::TurnTransition;
+	ECombatPhase CombatPhase = ECombatPhase::WaitingForAction;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
 	ECombatTurn CurrentTurn = ECombatTurn::PlayerTurn;
 
 private:
 
 	const float StartingDelay = 2.5f;
-	const float CombatPhaseDelay = 1.5f;
+	const float ActionDelay = 1.5f;
+
+	FTimerHandle CombatTimerHandle;
 
 // --- Methods ---
 public:	
 	ACombatManager();
 
-	void InitializeCombat();
-
 	UFUNCTION(BlueprintCallable, Category = "Combat")
-	void PlayerAttack();
-	void AttackTarget(ACombatCharacter* Character, ACombatCharacter* Target);
-	void EndTurn();
+	void PlayerAttack();	
 
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
+
+	void InitializeCombat();
+
+	void ExecutePlayerAttack();
+	void ExecuteEnemyAttack();
+	void ExecuteAttack(ACombatCharacter* Attacker, ACombatCharacter* Target);
+
+	void FinishAction();
+	void EndTurn();
+
 	void SetCombatState(ECombatState NewState);
-	void HandleCombatPhases();
-	void CheckCombatEnd();
+	void SetCombatPhase(ECombatPhase NewPhase);
+
+	bool CheckCombatEnd();
 	void EndCombat(ECombatState FinalState);
+
+	void ClearCombatTimer();
 };
