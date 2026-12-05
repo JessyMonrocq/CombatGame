@@ -6,33 +6,26 @@
 #include "CombatManager.generated.h"
 
 UENUM(BlueprintType)
-enum class ECombatState : uint8
+enum class ECombatPhase : uint8
 {
-	NotStarted,
-	InProgress,
-	Victory,
-	Defeat
+	Initialization,
+	AwaitingPlayerAction,
+	AwaitingEnemyAction,
+	ExecutingActions,
+	Finished
 };
 
 UENUM(BlueprintType)
-enum class ECombatPhase : uint8
+enum class ECombatAction : uint8
 {
-	WaitingForAction,
-	ExecutingAction,
-};
-
-// TODO : Replace enum by a List of Character's play order !
-UENUM()
-enum class ECombatTurn : uint8
-{
-	PlayerTurn,
-	EnemyTurn
+	None,
+	Attack
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
-	FOnCombatStateChanged,
+	FOnCombatPhaseChanged,
 	FText,
-	CombatState
+	CombatPhase
 );
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
@@ -56,7 +49,7 @@ class COMBATGAME_API ACombatManager : public AActor
 public:
 
 	UPROPERTY(BlueprintAssignable, Category = "Combat Events")
-	FOnCombatStateChanged OnCombatStateChanged;
+	FOnCombatPhaseChanged OnCombatPhaseChanged;
 	UPROPERTY(BlueprintAssignable, Category = "Combat Events")
 	FOnPlayerTurn OnPlayerTurn;
 	UPROPERTY(BlueprintAssignable, Category = "Combat Events")
@@ -68,16 +61,17 @@ public:
 	TObjectPtr<ACombatCharacter> EnemyCharacter;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
-	ECombatState CombatState = ECombatState::NotStarted;
+	ECombatPhase CombatPhase = ECombatPhase::Initialization;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
-	ECombatPhase CombatPhase = ECombatPhase::WaitingForAction;
+	ECombatAction PlayerCombatAction = ECombatAction::None;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
-	ECombatTurn CurrentTurn = ECombatTurn::PlayerTurn;
-
+	ECombatAction EnemyCombatAction = ECombatAction::None;
 private:
 
+	TQueue<TObjectPtr<ACombatCharacter>> CharactersTurnQueue;
+
 	const float StartingDelay = 2.5f;
-	const float ActionDelay = 1.5f;
+	const float ActionDelay = 2.0f;
 
 	FTimerHandle CombatTimerHandle;
 
@@ -96,18 +90,13 @@ private:
 
 	void InitializeCombat();
 
-	void ExecutePlayerAttack();
-	void ExecuteEnemyAttack();
+	void EnemyAttack();
 	void ExecuteAttack(ACombatCharacter* Attacker, ACombatCharacter* Target);
 
-	void FinishAction();
-	void EndTurn();
+	void SetCharactersTurnQueue();
+	void ExecuteCombatTurn();
 
-	void SetCombatState(ECombatState NewState);
 	void SetCombatPhase(ECombatPhase NewPhase);
-
 	bool CheckCombatEnd();
-	void EndCombat(ECombatState FinalState);
-
 	void ClearCombatTimer();
 };

@@ -9,8 +9,8 @@ void ACombatManager::BeginPlay()
 {
 	Super::BeginPlay();
 
-	SetCombatState(ECombatState::NotStarted);
-	SetCombatPhase(ECombatPhase::WaitingForAction);
+	SetCombatPhase(ECombatPhase::Initialization);
+	CharactersTurnQueue.Empty();
 
 	GetWorldTimerManager().SetTimer(
 		CombatTimerHandle,
@@ -50,53 +50,49 @@ void ACombatManager::InitializeCombat()
 		return;
 	}
 
-	SetCombatState(ECombatState::InProgress);
-
-	CurrentTurn = 
-		PlayerCharacter->GetCurrentSpeed() >= EnemyCharacter->GetCurrentSpeed() 
-		? ECombatTurn::PlayerTurn 
-		: ECombatTurn::EnemyTurn;
-
-	SetCombatPhase(ECombatPhase::WaitingForAction);
-
-	OnPlayerTurn.Broadcast(CurrentTurn == ECombatTurn::PlayerTurn);
-
-	if (CurrentTurn == ECombatTurn::EnemyTurn)
-	{
-		// TODO : Handle Enemy's turn in different script
-		GetWorldTimerManager().SetTimer(
-			CombatTimerHandle,
-			this,
-			&ACombatManager::ExecuteEnemyAttack,
-			ActionDelay,
-			false
-		);
-	}
+	SetCombatPhase(ECombatPhase::AwaitingPlayerAction);
+	OnPlayerTurn.Broadcast(true);
 }
 
 void ACombatManager::PlayerAttack()
 {
-	if (CombatState != ECombatState::InProgress || CombatPhase != ECombatPhase::WaitingForAction || CurrentTurn != ECombatTurn::PlayerTurn) 
+	if (CombatPhase != ECombatPhase::AwaitingPlayerAction) 
 	{
 		return;
 	}
 
-	ExecutePlayerAttack();
+	PlayerCombatAction = ECombatAction::Attack;
+
+	OnPlayerTurn.Broadcast(false);
+	SetCombatPhase(ECombatPhase::AwaitingEnemyAction);
+
+	GetWorldTimerManager().SetTimer(
+		CombatTimerHandle,
+		this,
+		&ACombatManager::EnemyAttack,
+		ActionDelay,
+		false
+	);
 }
 
-void ACombatManager::ExecutePlayerAttack()
+void ACombatManager::EnemyAttack()
 {
-	ExecuteAttack(PlayerCharacter, EnemyCharacter);
-}
-
-void ACombatManager::ExecuteEnemyAttack()
-{
-	if (CombatState != ECombatState::InProgress || CombatPhase != ECombatPhase::WaitingForAction || CurrentTurn != ECombatTurn::EnemyTurn)
+	if (CombatPhase != ECombatPhase::AwaitingEnemyAction)
 	{
 		return;
 	}
 
-	ExecuteAttack(EnemyCharacter, PlayerCharacter);
+	EnemyCombatAction = ECombatAction::Attack;
+
+	SetCombatPhase(ECombatPhase::ExecutingActions);
+	
+	GetWorldTimerManager().SetTimer(
+		CombatTimerHandle,
+		this,
+		&ACombatManager::SetCharactersTurnQueue,
+		ActionDelay,
+		false
+	);
 }
 
 void ACombatManager::ExecuteAttack(ACombatCharacter* Attacker, ACombatCharacter* Target) 
@@ -106,8 +102,6 @@ void ACombatManager::ExecuteAttack(ACombatCharacter* Attacker, ACombatCharacter*
 		UE_LOG(LogTemp, Warning, TEXT("Character OR Target not valid references!"));
 		return;
 	}
-
-	SetCombatPhase(ECombatPhase::ExecutingAction);
 
 	const float Damage = Attacker->GetCurrentDamage();
 
@@ -129,81 +123,84 @@ void ACombatManager::ExecuteAttack(ACombatCharacter* Attacker, ACombatCharacter*
 	GetWorldTimerManager().SetTimer(
 		CombatTimerHandle,
 		this,
-		&ACombatManager::EndTurn,
+		&ACombatManager::ExecuteCombatTurn,
 		ActionDelay,
 		false
 	);
 }
 
-void ACombatManager::EndTurn()
+void ACombatManager::SetCharactersTurnQueue()
 {
-	CurrentTurn = 
-		CurrentTurn == ECombatTurn::PlayerTurn 
-		? ECombatTurn::EnemyTurn 
-		: ECombatTurn::PlayerTurn;
-
-	SetCombatPhase(ECombatPhase::WaitingForAction);
-
-	OnPlayerTurn.Broadcast(CurrentTurn == ECombatTurn::PlayerTurn);
-
-	// TODO : Replace with an enemy AI manager that handles the attack once given turn
-	if (CurrentTurn == ECombatTurn::EnemyTurn)
+	CharactersTurnQueue.Empty();
+	const bool turn = PlayerCharacter->GetCurrentSpeed() >= EnemyCharacter->GetCurrentSpeed();
+	switch (turn)
 	{
-		GetWorldTimerManager().SetTimer(
-			CombatTimerHandle,
-			this,
-			&ACombatManager::ExecuteEnemyAttack,
-			ActionDelay,
-			false
-		);
+	case true:
+		CharactersTurnQueue.Enqueue(PlayerCharacter);
+		CharactersTurnQueue.Enqueue(EnemyCharacter);
+		break;
+	case false:
+		CharactersTurnQueue.Enqueue(EnemyCharacter);
+		CharactersTurnQueue.Enqueue(PlayerCharacter);
+		break;
 	}
+
+	SetCombatPhase(ECombatPhase::ExecutingActions);
+	ExecuteCombatTurn();
 }
 
-void ACombatManager::SetCombatState(ECombatState NewState) 
+void ACombatManager::ExecuteCombatTurn()
 {
-	if (CombatState == NewState) 
+	if (CombatPhase != ECombatPhase::ExecutingActions)
 	{
 		return;
 	}
 
-	CombatState = NewState;
+	TObjectPtr<ACombatCharacter> CurrentCharacter;
 
-	const FText& msg = UEnum::GetDisplayValueAsText(CombatState);
-	OnCombatStateChanged.Broadcast(msg);
+	if (!CharactersTurnQueue.Peek(CurrentCharacter))
+	{
+		// END Turn;
+		CharactersTurnQueue.Empty();
+		SetCombatPhase(ECombatPhase::AwaitingPlayerAction);
+		OnPlayerTurn.Broadcast(true);
+	}
+
+	if (CurrentCharacter == PlayerCharacter && PlayerCombatAction == ECombatAction::Attack)
+	{
+		ExecuteAttack(PlayerCharacter, EnemyCharacter);
+	}
+	else if (CurrentCharacter == EnemyCharacter && EnemyCombatAction == ECombatAction::Attack)
+	{
+		ExecuteAttack(EnemyCharacter, PlayerCharacter);
+	}
+
+	CharactersTurnQueue.Pop();
 }
 
 void ACombatManager::SetCombatPhase(ECombatPhase NewPhase) 
 {
-	CombatPhase = NewPhase;
-}
-
-bool ACombatManager::CheckCombatEnd()
-{
-	if (EnemyCharacter->IsDead())
-	{
-		EndCombat(ECombatState::Victory);
-		return true;
-	}
-
-	if (PlayerCharacter->IsDead())
-	{
-		EndCombat(ECombatState::Defeat);
-		return true;
-	}
-
-	return false;
-}
-
-void ACombatManager::EndCombat(ECombatState FinalState)
-{
-	if (CombatState != ECombatState::InProgress)
+	if (CombatPhase == NewPhase)
 	{
 		return;
 	}
 
-	ClearCombatTimer();
-	SetCombatState(FinalState);
-	SetCombatPhase(ECombatPhase::WaitingForAction);
+	CombatPhase = NewPhase;
+
+	const FText& msg = UEnum::GetDisplayValueAsText(CombatPhase);
+	OnCombatPhaseChanged.Broadcast(msg);
+}
+
+bool ACombatManager::CheckCombatEnd()
+{
+	if (EnemyCharacter->IsDead() || PlayerCharacter->IsDead())
+	{
+		ClearCombatTimer();
+		SetCombatPhase(ECombatPhase::Finished);
+		return true;
+	}
+
+	return false;
 }
 
 void ACombatManager::ClearCombatTimer()

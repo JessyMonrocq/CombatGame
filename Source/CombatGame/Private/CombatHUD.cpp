@@ -30,7 +30,7 @@ void UCombatHUD::NativeConstruct()
     {
         CombatManagerRef->OnPlayerTurn.AddDynamic(this, &UCombatHUD::DisplayAttackButton);
 
-        CombatManagerRef->OnCombatStateChanged.AddDynamic(this, &UCombatHUD::DisplayCombatState);
+        CombatManagerRef->OnCombatPhaseChanged.AddDynamic(this, &UCombatHUD::DisplayCombatState);
 
         CombatManagerRef->OnCombatInfos.AddDynamic(this, &UCombatHUD::DisplayCombatInfos);
 
@@ -52,7 +52,7 @@ void UCombatHUD::NativeDestruct()
     {
         CombatManagerRef->OnPlayerTurn.RemoveDynamic(this, &UCombatHUD::DisplayAttackButton);
 
-        CombatManagerRef->OnCombatStateChanged.RemoveDynamic(this, &UCombatHUD::DisplayCombatState);
+        CombatManagerRef->OnCombatPhaseChanged.RemoveDynamic(this, &UCombatHUD::DisplayCombatState);
 
         CombatManagerRef->OnCombatInfos.RemoveDynamic(this, &UCombatHUD::DisplayCombatInfos);
 
