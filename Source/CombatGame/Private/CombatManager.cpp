@@ -133,16 +133,15 @@ void ACombatManager::SetCharactersTurnQueue()
 {
 	CharactersTurnQueue.Empty();
 	const bool turn = PlayerCharacter->GetCurrentSpeed() >= EnemyCharacter->GetCurrentSpeed();
-	switch (turn)
+	if (turn)
 	{
-	case true:
 		CharactersTurnQueue.Enqueue(PlayerCharacter);
 		CharactersTurnQueue.Enqueue(EnemyCharacter);
-		break;
-	case false:
+	}
+	else 
+	{
 		CharactersTurnQueue.Enqueue(EnemyCharacter);
 		CharactersTurnQueue.Enqueue(PlayerCharacter);
-		break;
 	}
 
 	SetCombatPhase(ECombatPhase::ExecutingActions);
@@ -162,8 +161,13 @@ void ACombatManager::ExecuteCombatTurn()
 	{
 		// END Turn;
 		CharactersTurnQueue.Empty();
+
+		PlayerCombatAction = ECombatAction::None;
+		EnemyCombatAction = ECombatAction::None;
+
 		SetCombatPhase(ECombatPhase::AwaitingPlayerAction);
 		OnPlayerTurn.Broadcast(true);
+		return;
 	}
 
 	if (CurrentCharacter == PlayerCharacter && PlayerCombatAction == ECombatAction::Attack)
@@ -196,6 +200,7 @@ bool ACombatManager::CheckCombatEnd()
 	if (EnemyCharacter->IsDead() || PlayerCharacter->IsDead())
 	{
 		ClearCombatTimer();
+		CharactersTurnQueue.Empty();
 		SetCombatPhase(ECombatPhase::Finished);
 		return true;
 	}

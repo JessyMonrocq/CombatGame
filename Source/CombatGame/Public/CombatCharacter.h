@@ -42,11 +42,11 @@ public:
 	void ReceiveDamage(float DamageAmount);
 
 	UFUNCTION(BlueprintPure, Category = "Combat")
-	const bool IsDead();
+	bool IsDead() const;
 	UFUNCTION()
-	const float GetCurrentDamage();
+	float GetCurrentDamage() const;
 	UFUNCTION()
-	const float GetCurrentSpeed();
+	float GetCurrentSpeed() const;
 
 protected:
 	virtual void BeginPlay() override;

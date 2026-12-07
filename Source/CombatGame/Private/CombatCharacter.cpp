@@ -6,6 +6,7 @@ ACombatCharacter::ACombatCharacter()
 
 	CurrentHealth = 0.0f;
 	CurrentDamage = 0.0f;
+	CurrentSpeed = 0.0f;
 }
 
 void ACombatCharacter::BeginPlay()
@@ -46,17 +47,17 @@ void ACombatCharacter::ReceiveDamage(float DamageAmount)
 	}
 }
 
-const bool ACombatCharacter::IsDead()
+bool ACombatCharacter::IsDead() const
 {
 	return CurrentHealth <= 0.0f;
 }
 
-const float ACombatCharacter::GetCurrentDamage()
+float ACombatCharacter::GetCurrentDamage() const
 {
 	return CurrentDamage;
 }
 
-const float ACombatCharacter::GetCurrentSpeed()
+float ACombatCharacter::GetCurrentSpeed() const
 {
 	return CurrentSpeed;
 }
