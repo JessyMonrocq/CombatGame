@@ -10,6 +10,7 @@ void ACombatManager::BeginPlay()
 	Super::BeginPlay();
 
 	SetCombatPhase(ECombatPhase::Initialization);
+	CombatResult = ECombatResult::None;
 	CharactersTurnQueue.Empty();
 
 	GetWorldTimerManager().SetTimer(
@@ -179,6 +180,11 @@ void ACombatManager::ExecuteCombatTurn()
 		ExecuteAttack(EnemyCharacter, PlayerCharacter);
 	}
 
+	if (CombatPhase == ECombatPhase::Finished)
+	{
+		return;
+	}
+
 	CharactersTurnQueue.Pop();
 }
 
@@ -197,15 +203,24 @@ void ACombatManager::SetCombatPhase(ECombatPhase NewPhase)
 
 bool ACombatManager::CheckCombatEnd()
 {
-	if (EnemyCharacter->IsDead() || PlayerCharacter->IsDead())
+	if (EnemyCharacter->IsDead())
 	{
-		ClearCombatTimer();
-		CharactersTurnQueue.Empty();
-		SetCombatPhase(ECombatPhase::Finished);
-		return true;
+		CombatResult = ECombatResult::Victory;
+	}
+	else if (PlayerCharacter->IsDead())
+	{
+		CombatResult = ECombatResult::Defeat;
+	}
+	else 
+	{
+		return false;
 	}
 
-	return false;
+	ClearCombatTimer();
+	CharactersTurnQueue.Empty();
+	SetCombatPhase(ECombatPhase::Finished);
+
+	return true;
 }
 
 void ACombatManager::ClearCombatTimer()

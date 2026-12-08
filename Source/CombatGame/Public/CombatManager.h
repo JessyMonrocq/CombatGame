@@ -16,6 +16,14 @@ enum class ECombatPhase : uint8
 };
 
 UENUM(BlueprintType)
+enum class ECombatResult : uint8
+{
+	None,
+	Victory,
+	Defeat
+};
+
+UENUM(BlueprintType)
 enum class ECombatAction : uint8
 {
 	None,
@@ -62,6 +70,8 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
 	ECombatPhase CombatPhase = ECombatPhase::Initialization;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
+	ECombatResult CombatResult = ECombatResult::None;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
 	ECombatAction PlayerCombatAction = ECombatAction::None;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
