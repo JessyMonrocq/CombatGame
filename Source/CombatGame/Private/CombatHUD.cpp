@@ -18,6 +18,7 @@ void UCombatHUD::NativeConstruct()
 
     AttackButton->SetVisibility(ESlateVisibility::Hidden);
     CombatInfosTextBlock->SetVisibility(ESlateVisibility::Hidden);
+    CombatResultTextBlock->SetVisibility(ESlateVisibility::Hidden);
     PlayerHealthBar->SetVisibility(ESlateVisibility::Hidden);
     EnemyHealthBar->SetVisibility(ESlateVisibility::Hidden);
 
@@ -29,9 +30,8 @@ void UCombatHUD::NativeConstruct()
     if (IsValid(CombatManagerRef)) 
     {
         CombatManagerRef->OnPlayerTurn.AddDynamic(this, &UCombatHUD::DisplayAttackButton);
-
         CombatManagerRef->OnCombatPhaseChanged.AddDynamic(this, &UCombatHUD::DisplayCombatState);
-
+        CombatManagerRef->OnCombatEnded.AddDynamic(this, &UCombatHUD::DisplayCombatResult);
         CombatManagerRef->OnCombatInfos.AddDynamic(this, &UCombatHUD::DisplayCombatInfos);
 
         if (IsValid(CombatManagerRef->PlayerCharacter)) 
@@ -51,9 +51,8 @@ void UCombatHUD::NativeDestruct()
     if (IsValid(CombatManagerRef))
     {
         CombatManagerRef->OnPlayerTurn.RemoveDynamic(this, &UCombatHUD::DisplayAttackButton);
-
         CombatManagerRef->OnCombatPhaseChanged.RemoveDynamic(this, &UCombatHUD::DisplayCombatState);
-
+        CombatManagerRef->OnCombatEnded.RemoveDynamic(this, &UCombatHUD::DisplayCombatResult);
         CombatManagerRef->OnCombatInfos.RemoveDynamic(this, &UCombatHUD::DisplayCombatInfos);
 
         if (IsValid(CombatManagerRef->PlayerCharacter))
@@ -81,6 +80,17 @@ void UCombatHUD::DisplayAttackButton(bool Display)
 void UCombatHUD::DisplayCombatState(const FText CombatState)
 {
     CombatStateTextBlock->SetText(CombatState);
+}
+
+
+void UCombatHUD::DisplayCombatResult(const FText CombatResult)
+{
+    if (CombatResultTextBlock->GetVisibility() == ESlateVisibility::Hidden)
+    {
+        CombatResultTextBlock->SetVisibility(ESlateVisibility::Visible);
+    }
+
+    CombatResultTextBlock->SetText(CombatResult);
 }
 
 void UCombatHUD::DisplayCombatInfos(const FText CombatInfosText)

@@ -31,6 +31,9 @@ private:
 	TObjectPtr<UTextBlock> CombatStateTextBlock;
 
 	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> CombatResultTextBlock;
+
+	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> CombatInfosTextBlock;
 
 	UPROPERTY(meta = (BindWidget))
@@ -51,6 +54,9 @@ public:
 
 	UFUNCTION()
 	void DisplayCombatState(const FText CombatState);
+
+	UFUNCTION()
+	void DisplayCombatResult(const FText CombatResult);
 
 	UFUNCTION()
 	void DisplayCombatInfos(const FText CombatInfosText);

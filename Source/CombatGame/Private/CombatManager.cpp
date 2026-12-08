@@ -197,8 +197,8 @@ void ACombatManager::SetCombatPhase(ECombatPhase NewPhase)
 
 	CombatPhase = NewPhase;
 
-	const FText& msg = UEnum::GetDisplayValueAsText(CombatPhase);
-	OnCombatPhaseChanged.Broadcast(msg);
+	const FText& CombatPhaseText = UEnum::GetDisplayValueAsText(CombatPhase);
+	OnCombatPhaseChanged.Broadcast(CombatPhaseText);
 }
 
 bool ACombatManager::CheckCombatEnd()
@@ -219,6 +219,9 @@ bool ACombatManager::CheckCombatEnd()
 	ClearCombatTimer();
 	CharactersTurnQueue.Empty();
 	SetCombatPhase(ECombatPhase::Finished);
+
+	const FText& CombatResultText = UEnum::GetDisplayValueAsText(CombatResult);
+	OnCombatEnded.Broadcast(CombatResultText);
 
 	return true;
 }

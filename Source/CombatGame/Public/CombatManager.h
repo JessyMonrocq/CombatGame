@@ -37,6 +37,12 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
 );
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
+	FOnCombatEnded,
+	FText,
+	CombatResult
+);
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
 	FOnPlayerTurn,
 	bool,
 	PlayerTurn
@@ -58,6 +64,8 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "Combat Events")
 	FOnCombatPhaseChanged OnCombatPhaseChanged;
+	UPROPERTY(BlueprintAssignable, Category = "Combat Events")
+	FOnCombatEnded OnCombatEnded;
 	UPROPERTY(BlueprintAssignable, Category = "Combat Events")
 	FOnPlayerTurn OnPlayerTurn;
 	UPROPERTY(BlueprintAssignable, Category = "Combat Events")
