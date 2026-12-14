@@ -30,6 +30,11 @@
 		{
 			"Name": "Bridge",
 			"Enabled": false
+		},
+		{
+			"Name": "TypeTween",
+			"Enabled": true,
+			"MarketplaceURL": "https://www.fab.com/listings/f09a96e6-04e3-4aff-aa96-556774bbdad4"
 		}
 	]
 }

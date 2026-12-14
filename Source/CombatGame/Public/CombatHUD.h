@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
 #include "CombatManager.h"
+#include "TypeTween.h"
 #include "CombatHUD.generated.h"
 
 class UButton;
@@ -45,7 +46,14 @@ private:
 	UPROPERTY()
 	TObjectPtr<ACombatManager> CombatManagerRef;
 
-	const float CombatInfosTime = 1.0f;
+	UPROPERTY(EditAnywhere, Category = "Combat HUD")
+	float CombatInfosTime = 1.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Combat HUD")
+	float HealthTweenDuration = 1.0f;
+
+	UPROPERTY(EditAnywhere, Category = "Combat HUD")
+	ETweenEase HealthTweenEaseType = ETweenEase::InOutCirc;
 
 public:
 
